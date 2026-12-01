@@ -4,9 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { DataSource, FindOptionsWhere, Repository } from 'typeorm';
 import { Order } from './entities/order-entity.js';
-import { Customer } from '../customers/entities/customer-entity.js';
 import { Book } from '../books/entities/book-entity.js';
 import { OrderItem } from '../order_items/entities/order-item-entity.js';
 import {
@@ -30,12 +29,7 @@ export class OrdersService {
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
-    @InjectRepository(Customer)
-    private readonly customerRepository: Repository<Customer>,
-    @InjectRepository(Book)
-    private readonly bookRepository: Repository<Book>,
-    @InjectRepository(OrderItem)
-    private readonly orderItemRepository: Repository<OrderItem>,
+    private readonly dataSource: DataSource,
   ) {}
 
   // mencari semua pesanan (filter opsional: customerId, status)
@@ -71,79 +65,52 @@ export class OrdersService {
     return order;
   }
 
-  async create(dto: CreateOrderDto): Promise<Order> {
-    // 1. pelanggan harus ada
-    const customer = await this.customerRepository.findOne({
-      where: { id: dto.customerId },
-    });
-    if (!customer) {
-      throw new NotFoundException(
-        `Customer dengan id ${dto.customerId} tidak ditemukan`,
-      );
-    }
-
-    // 2. buku yang sama tidak boleh muncul dua kali
-    const bookIds = dto.items.map((item) => item.bookId);
-    if (new Set(bookIds).size !== bookIds.length) {
-      throw new BadRequestException(
-        'Buku yang sama tidak boleh muncul dua kali, gabungkan jumlahnya',
-      );
-    }
-
-    // 3. cek semua buku dulu (ada, tersedia, stok cukup) dan hitung total
-    const books: Book[] = [];
-    let total = 0;
-    for (const item of dto.items) {
-      const book = await this.bookRepository.findOne({
-        where: { id: item.bookId },
-      });
-      if (!book) {
-        throw new NotFoundException(
-          `Book dengan id ${item.bookId} tidak ditemukan`,
-        );
-      }
-      if (!book.isAvailable) {
-        throw new BadRequestException(`Buku "${book.title}" tidak tersedia`);
-      }
-      if (book.stock < item.quantity) {
-        throw new BadRequestException(
-          `Stok buku "${book.title}" tidak mencukupi (tersisa ${book.stock})`,
-        );
-      }
-      books.push(book);
-      total += Number(book.price) * item.quantity;
-    }
-
-    // 4. simpan pesanan
-    const order = await this.orderRepository.save(
-      this.orderRepository.create({
+  // user membeli produk
+  async create(orderData: CreateOrderDto): Promise<Order> {
+    return this.dataSource.transaction(async (manager) => {
+      // 1. buat order baru
+      const order = manager.create(Order, {
+        customer: { id: orderData.customerId },
         orderNumber: this.generateOrderNumber(),
         status: 'pending',
-        totalAmount: Math.round(total * 100) / 100,
-        customer,
-      }),
-    );
+        totalAmount: 0,
+      });
 
-    // 5. simpan item pesanan dan kurangi stok buku
-    for (let i = 0; i < dto.items.length; i++) {
-      const book = books[i];
-      const quantity = dto.items[i].quantity;
-      const price = Number(book.price);
+      // 2. simpan order
+      const savedOrder = await manager.save(order);
 
-      await this.orderItemRepository.save(
-        this.orderItemRepository.create({
-          order,
+      // 3. membuat order detail untuk setiap item
+      let totalAmount = 0;
+
+      for (const item of orderData.items) {
+        const book = await manager.findOne(Book, { where: { id: item.bookId } });
+        if (!book) throw new NotFoundException('Buku tidak ditemukan');
+        if (book.stock < item.quantity) {
+          throw new BadRequestException(`Stok buku "${book.title}" tidak mencukupi`);
+        }
+
+        const subtotal = Number(book.price) * item.quantity;
+        totalAmount += subtotal;
+
+        const orderItem = manager.create(OrderItem, {
+          order: savedOrder,
           book,
-          quantity,
-          price,
-          subtotal: Math.round(price * quantity * 100) / 100,
-        }),
-      );
+          quantity: item.quantity,
+          price: Number(book.price),
+          subtotal,
+        });
+        await manager.save(orderItem);
 
-      await this.changeStock(book, -quantity);
-    }
+        // 4. kurangi stok produk
+        book.stock -= item.quantity;
+        if (book.stock === 0) book.isAvailable = false;
+        await manager.save(book);
+      }
 
-    return this.findOne(order.id);
+      // 5. transaksi berhasil
+      savedOrder.totalAmount = totalAmount;
+      return manager.save(savedOrder);
+    });
   }
 
   async updateStatus(id: string, dto: UpdateOrderStatusDto): Promise<Order> {
@@ -173,34 +140,26 @@ export class OrdersService {
       );
     }
 
-    // pesanan dibatalkan -> kembalikan stok setiap buku
-    if (dto.status === 'cancelled') {
-      for (const item of order.items) {
-        await this.changeStock(item.book, item.quantity);
+    await this.dataSource.transaction(async (manager) => {
+      // pesanan dibatalkan -> kembalikan stok setiap buku
+      if (dto.status === 'cancelled') {
+        for (const item of order.items) {
+          const newStock = item.book.stock + item.quantity;
+          await manager.update(
+            Book,
+            { id: item.book.id },
+            { stock: newStock, isAvailable: newStock > 0 },
+          );
+        }
       }
-    }
 
-    await this.orderRepository.update({ id }, { status: dto.status });
+      await manager.update(Order, { id }, { status: dto.status });
+    });
+
     return this.findOne(id);
   }
 
   // ---------- helper ----------
-
-  // menambah / mengurangi stok. Stok 0 -> buku tidak tersedia,
-  // stok kembali terisi dari 0 -> buku tersedia lagi
-  private async changeStock(book: Book, change: number): Promise<void> {
-    const wasEmpty = book.stock === 0;
-    const newStock = book.stock + change;
-
-    let isAvailable = book.isAvailable;
-    if (newStock === 0) isAvailable = false;
-    else if (wasEmpty && change > 0) isAvailable = true;
-
-    await this.bookRepository.update(
-      { id: book.id },
-      { stock: newStock, isAvailable },
-    );
-  }
 
   private generateOrderNumber(): string {
     const date = new Date().toISOString().slice(0, 10).replaceAll('-', '');
