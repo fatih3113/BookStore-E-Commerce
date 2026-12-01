@@ -97,18 +97,28 @@ export class ShipmentsService {
     return this.findOne(saved.id);
   }
 
-  // mengubah kurir / nomor resi (selama belum diterima)
+  // mengubah kurir / nomor resi dan/atau status pengiriman
   async update(id: string, dto: UpdateShipmentDto): Promise<Shipment> {
-    const shipment = await this.findOne(id);
+    if (dto.courier || dto.trackingNumber !== undefined) {
+      const shipment = await this.findOne(id);
 
-    if (shipment.status === 'delivered') {
-      throw new BadRequestException(
-        'Pengiriman yang sudah diterima tidak dapat diubah',
-      );
+      if (shipment.status === 'delivered') {
+        throw new BadRequestException(
+          'Pengiriman yang sudah diterima tidak dapat diubah',
+        );
+      }
+
+      if (dto.courier) shipment.courier = dto.courier;
+      if (dto.trackingNumber !== undefined)
+        shipment.trackingNumber = dto.trackingNumber;
+
+      await this.shipmentRepository.save(shipment);
     }
 
-    Object.assign(shipment, dto);
-    await this.shipmentRepository.save(shipment);
+    if (dto.status) {
+      await this.updateStatus(id, { status: dto.status });
+    }
+
     return this.findOne(id);
   }
 

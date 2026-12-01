@@ -34,6 +34,12 @@ export class UpdatePaymentDto {
   @IsNotEmpty()
   @MaxLength(50)
   paymentMethod?: string;
+
+  @IsOptional()
+  @IsIn(PAYMENT_STATUSES, {
+    message: `status harus salah satu dari: ${PAYMENT_STATUSES.join(', ')}`,
+  })
+  status?: string;
 }
 
 export class UpdatePaymentStatusDto {

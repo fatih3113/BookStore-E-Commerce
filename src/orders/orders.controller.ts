@@ -37,7 +37,16 @@ export class OrdersController {
     return this.ordersService.create(dto);
   }
 
-  // PATCH /orders/:id/status
+  // PATCH /orders/:id  (ubah status tanpa /status)
+  @Patch(':id')
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateOrderStatusDto,
+  ) {
+    return this.ordersService.updateStatus(id, dto);
+  }
+
+  // PATCH /orders/:id/status (tetap didukung untuk kompatibilitas)
   @Patch(':id/status')
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,

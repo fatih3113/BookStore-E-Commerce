@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: bookstore-db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-fatih}
+      POSTGRES_DB: ${DB_DATABASE:-bookstore}
+    ports:
+      - "${DB_PORT:-5555}:5432"
+    volumes:
+      - bookstore_pgdata:/var/lib/postgresql/data
+
+volumes:
+  bookstore_pgdata:
+    external: true

@@ -30,7 +30,13 @@ export class CreateShipmentDto {
 
 export class UpdateShipmentDto extends PartialType(
   OmitType(CreateShipmentDto, ['orderId'] as const),
-) {}
+) {
+  @IsOptional()
+  @IsIn(SHIPMENT_STATUSES, {
+    message: `status harus salah satu dari: ${SHIPMENT_STATUSES.join(', ')}`,
+  })
+  status?: string;
+}
 
 export class UpdateShipmentStatusDto {
   @IsIn(SHIPMENT_STATUSES, {

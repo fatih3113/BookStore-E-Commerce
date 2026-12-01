@@ -100,18 +100,25 @@ export class PaymentsService {
     return this.findOne(saved.id);
   }
 
-  // mengubah metode pembayaran (hanya sebelum lunas)
+  // mengubah metode pembayaran dan/atau status pembayaran
   async update(id: string, dto: UpdatePaymentDto): Promise<Payment> {
-    const payment = await this.findOne(id);
-
-    if (payment.status === 'paid') {
-      throw new BadRequestException(
-        'Pembayaran yang sudah lunas tidak dapat diubah',
-      );
+    if (dto.status) {
+      await this.updateStatus(id, { status: dto.status });
     }
 
-    Object.assign(payment, dto);
-    await this.paymentRepository.save(payment);
+    if (dto.paymentMethod) {
+      const payment = await this.findOne(id);
+
+      if (payment.status === 'paid') {
+        throw new BadRequestException(
+          'Pembayaran yang sudah lunas tidak dapat diubah',
+        );
+      }
+
+      payment.paymentMethod = dto.paymentMethod;
+      await this.paymentRepository.save(payment);
+    }
+
     return this.findOne(id);
   }
 
