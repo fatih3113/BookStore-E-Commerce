@@ -1,114 +1,453 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# BookStore E-Commerce API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+RESTful API sistem toko buku online menggunakan **NestJS**, **TypeORM**, **PostgreSQL**, dan **Docker Compose**, lengkap dengan penerapan **Database Transaction (ACID)** pada alur transaksi pesanan (`orders`).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Daftar Isi
+- [1. Setup & Menjalankan Proyek](#1-setup--menjalankan-proyek)
+- [2. Alur Pengujian Manual Berurutan](#2-alur-pengujian-manual-berurutan)
+- [3. Panduan Test Manual Semua Endpoint](#3-panduan-test-manual-semua-endpoint)
+  - [A. Root / Health Check](#a-root--health-check)
+  - [B. Categories (`/categories`)](#b-categories-categories)
+  - [C. Authors (`/authors`)](#c-authors-authors)
+  - [D. Publishers (`/publishers`)](#d-publishers-publishers)
+  - [E. Books (`/books`)](#e-books-books)
+  - [F. Book Authors (`/book-authors`)](#f-book-authors-book-authors)
+  - [G. Customers (`/customers`)](#g-customers-customers)
+  - [H. Customer Addresses (`/customer-addresses`)](#h-customer-addresses-customer-addresses)
+  - [I. Orders & Test Transaksi ACID (`/orders`)](#i-orders--test-transaksi-acid-orders)
+  - [J. Order Items (`/order-items`)](#j-order-items-order-items)
+  - [K. Payments (`/payments`)](#k-payments-payments)
+  - [L. Shipments (`/shipments`)](#l-shipments-shipments)
+- [4. Skenario Khusus Test Transaksi (ACID)](#4-skenario-khusus-test-transaksi-acid)
+- [5. Verifikasi di Database (DBeaver / psql)](#5-verifikasi-di-database-dbeaver--psql)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## 1. Setup & Menjalankan Proyek
 
-```bash
-$ npm install
+### Prasyarat
+- **Node.js** (v20+ / v24)
+- **Docker Desktop**
+- **Postman** / Insomnia / Thunder Client
+
+### Konfigurasi `.env`
+Pastikan file `.env` di root proyek berisi konfigurasi berikut:
+```env
+PORT=3000
+NODE_ENV=development
+
+DB_HOST=localhost
+DB_PORT=5555
+DB_USERNAME=postgres
+DB_PASSWORD=fatih
+DB_DATABASE=bookstore
 ```
 
-## Compile and run the project
+### Menjalankan Database & Aplikasi
+1. **Install dependencies** (jika belum):
+   ```bash
+   npm install
+   ```
+2. **Jalankan container PostgreSQL:**
+   ```bash
+   docker compose up -d
+   ```
+3. **Jalankan server NestJS (mode development):**
+   ```bash
+   npm run start:dev
+   ```
+   Server berjalan di **`http://localhost:3000`**.
 
-```bash
-# development
-$ npm run start
+> **Catatan Postman:** Untuk semua request `POST` dan `PATCH`, pastikan header berikut aktif:
+> `Content-Type: application/json`
 
-# watch mode
-$ npm run start:dev
+---
 
-# production mode
-$ npm run start:prod
+## 2. Alur Pengujian Manual Berurutan
+
+Karena relasi antar tabel menggunakan **UUID**, ikuti urutan pengujian berikut agar foreign key valid:
+
+```text
+1. Categories, Authors, Publishers
+          │
+          ▼
+2. Books (+ Book Authors)
+          │
+          ▼
+3. Customers & Customer Addresses
+          │
+          ▼
+4. Orders (Checkout / ACID Transaction)
+          ├───────────────┐
+          ▼               ▼
+5. Payments         6. Shipments
 ```
 
-## Run tests
+---
 
-```bash
-# unit tests
-$ npm run test
+## 3. Panduan Test Manual Semua Endpoint
 
-# e2e tests
-$ npm run test:e2e
+Base URL: `http://localhost:3000`
 
-# test coverage
-$ npm run test:cov
+### A. Root / Health Check
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `GET` | `/` | Cek server aktif (mengembalikan `Hello World!`) |
+
+---
+
+### B. Categories (`/categories`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/categories` | Tambah kategori baru |
+| `GET` | `/categories` | Ambil semua kategori |
+| `GET` | `/categories/:id` | Detail kategori by UUID |
+| `PATCH` | `/categories/:id` | Update nama kategori |
+| `DELETE` | `/categories/:id` | Hapus kategori |
+
+**Body `POST /categories` & `PATCH /categories/:id`:**
+```json
+{
+  "name": "Teknologi"
+}
+```
+> Simpan `id` kategori dari response sebagai `<CATEGORY_ID>`.
+
+---
+
+### C. Authors (`/authors`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/authors` | Tambah penulis baru |
+| `GET` | `/authors` | Ambil semua penulis |
+| `GET` | `/authors/:id` | Detail penulis by UUID |
+| `PATCH` | `/authors/:id` | Update nama penulis |
+| `DELETE` | `/authors/:id` | Hapus penulis |
+
+**Body `POST /authors` & `PATCH /authors/:id`:**
+```json
+{
+  "name": "Fatih Muhammad"
+}
+```
+> Simpan `id` penulis dari response sebagai `<AUTHOR_ID>`.
+
+---
+
+### D. Publishers (`/publishers`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/publishers` | Tambah penerbit baru |
+| `GET` | `/publishers` | Ambil semua penerbit |
+| `GET` | `/publishers/:id` | Detail penerbit by UUID |
+| `PATCH` | `/publishers/:id` | Update nama penerbit |
+| `DELETE` | `/publishers/:id` | Hapus penerbit |
+
+**Body `POST /publishers` & `PATCH /publishers/:id`:**
+```json
+{
+  "name": "Gramedia Pustaka"
+}
+```
+> Simpan `id` penerbit dari response sebagai `<PUBLISHER_ID>`.
+
+---
+
+### E. Books (`/books`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/books` | Tambah buku baru (maks. judul 30 karakter) |
+| `GET` | `/books` | Ambil semua buku |
+| `GET` | `/books?search=NestJS&isAvailable=true` | Filter/cari berdasarkan judul, ISBN, `categoryId`, `publisherId`, `isAvailable` |
+| `GET` | `/books/:id` | Detail buku beserta kategori, penerbit, dan penulis |
+| `PATCH` | `/books/:id` | Update harga, stok, atau relasi buku |
+| `DELETE` | `/books/:id` | Soft delete buku |
+
+**Body `POST /books`:**
+```json
+{
+  "title": "Belajar NestJS & Docker",
+  "isbn": "978-602-000-001",
+  "publishedYear": 2026,
+  "isAvailable": true,
+  "price": 100000,
+  "stock": 10,
+  "categoryId": "<CATEGORY_ID>",
+  "publisherId": "<PUBLISHER_ID>",
+  "authorIds": ["<AUTHOR_ID>"]
+}
 ```
 
-## Deployment
+**Body `PATCH /books/:id`:**
+```json
+{
+  "price": 120000,
+  "stock": 15
+}
+```
+> Simpan `id` buku dari response sebagai `<BOOK_ID>`.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+---
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### F. Book Authors (`/book-authors`)
+Endpoint untuk mengelola relasi many-to-many buku dan penulis secara langsung.
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/book-authors` | Hubungkan buku dengan penulis |
+| `GET` | `/book-authors` | Ambil semua relasi (filter opsional: `?bookId=&authorId=`) |
+| `GET` | `/book-authors/:bookId/:authorId` | Detail relasi spesifik |
+| `DELETE` | `/book-authors/:bookId/:authorId` | Hapus relasi buku-penulis |
+
+**Body `POST /book-authors`:**
+```json
+{
+  "bookId": "<BOOK_ID>",
+  "authorId": "<AUTHOR_ID>"
+}
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Observability
+### G. Customers (`/customers`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/customers` | Daftarkan pelanggan baru |
+| `GET` | `/customers` | Ambil semua pelanggan |
+| `GET` | `/customers/:id` | Detail pelanggan by UUID |
+| `GET` | `/customers/:id/orders` | Lihat riwayat pesanan milik pelanggan |
+| `PATCH` | `/customers/:id` | Update data pelanggan |
+| `DELETE` | `/customers/:id` | Soft delete pelanggan |
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+**Body `POST /customers`:**
+```json
+{
+  "name": "Budi Santoso",
+  "email": "budi@example.com",
+  "phone": "081234567890"
+}
+```
+> Simpan `id` pelanggan dari response sebagai `<CUSTOMER_ID>`.
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+---
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+### H. Customer Addresses (`/customer-addresses`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/customer-addresses` | Tambah alamat pengiriman pelanggan |
+| `GET` | `/customer-addresses?customerId=<CUSTOMER_ID>` | Ambil alamat (filter opsional `customerId`) |
+| `GET` | `/customer-addresses/:id` | Detail alamat by UUID |
+| `PATCH` | `/customer-addresses/:id` | Update alamat (`customerId` tidak dapat diubah) |
+| `DELETE` | `/customer-addresses/:id` | Hapus alamat |
 
-## Resources
+**Body `POST /customer-addresses`:**
+```json
+{
+  "customerId": "<CUSTOMER_ID>",
+  "recipientName": "Budi Santoso",
+  "phone": "081234567890",
+  "address": "Jl. Sudirman No. 123",
+  "city": "Jakarta Selatan",
+  "postalCode": "12190"
+}
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+---
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### I. Orders & Test Transaksi ACID (`/orders`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/orders` | Checkout pembelian produk (menggunakan `dataSource.transaction`) |
+| `GET` | `/orders` | Ambil semua pesanan (filter opsional: `?customerId=&status=`) |
+| `GET` | `/orders/:id` | Detail pesanan beserta items, payment, dan shipment |
+| `PATCH` | `/orders/:id` | Update status pesanan |
+| `PATCH` | `/orders/:id/status` | Alternatif endpoint update status pesanan |
 
-## Support
+**Body `POST /orders` (Checkout):**
+```json
+{
+  "customerId": "<CUSTOMER_ID>",
+  "items": [
+    {
+      "bookId": "<BOOK_ID>",
+      "quantity": 2
+    }
+  ]
+}
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+**Body `PATCH /orders/:id` (Update Status):**
+```json
+{
+  "status": "paid"
+}
+```
+> Status valid: `pending`, `paid`, `processing`, `shipped`, `completed`, `cancelled`.
+> Alur status yang diizinkan:
+> - `pending` ➔ `paid` atau `cancelled`
+> - `paid` ➔ `processing` atau `cancelled` (catatan: `paid` mewajibkan payment sudah berstatus `paid`)
+> - `processing` ➔ `shipped` atau `cancelled` (catatan: `shipped` mewajibkan shipment sudah berstatus `shipped`)
+> - `shipped` ➔ `completed` (catatan: `completed` mewajibkan shipment sudah berstatus `delivered`)
 
-## Stay in touch
+---
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### J. Order Items (`/order-items`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/order-items` | Tambah item buku ke order berstatus `pending` |
+| `GET` | `/order-items?orderId=<ORDER_ID>` | Ambil item pesanan (filter opsional `orderId`) |
+| `GET` | `/order-items/:id` | Detail item pesanan |
+| `PATCH` | `/order-items/:id` | Ubah jumlah (`quantity`) item |
+| `DELETE` | `/order-items/:id` | Hapus item dari order |
 
-## License
+**Body `POST /order-items`:**
+```json
+{
+  "orderId": "<ORDER_ID>",
+  "bookId": "<BOOK_ID>",
+  "quantity": 1
+}
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+**Body `PATCH /order-items/:id`:**
+```json
+{
+  "quantity": 3
+}
+```
+
+---
+
+### K. Payments (`/payments`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/payments` | Buat pembayaran untuk order `pending` (`amount` opsional; jika diisi harus sama dengan total order) |
+| `GET` | `/payments?orderId=&status=` | Ambil pembayaran (filter opsional `orderId`, `status`) |
+| `GET` | `/payments/:id` | Detail pembayaran |
+| `PATCH` | `/payments/:id` | Ubah `paymentMethod` dan/atau `status` |
+| `PATCH` | `/payments/:id/status` | Ubah `status` pembayaran (`pending`, `paid`, `failed`) |
+| `DELETE` | `/payments/:id` | Hapus data pembayaran |
+
+**Body `POST /payments`:**
+```json
+{
+  "orderId": "<ORDER_ID>",
+  "paymentMethod": "BCA_TRANSFER",
+  "amount": 200000
+}
+```
+
+**Body `PATCH /payments/:id` (Lunasi Pembayaran):**
+```json
+{
+  "status": "paid"
+}
+```
+
+---
+
+### L. Shipments (`/shipments`)
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/shipments` | Buat pengiriman untuk order berstatus `paid` / `processing` |
+| `GET` | `/shipments?orderId=&status=` | Ambil pengiriman (filter opsional `orderId`, `status`) |
+| `GET` | `/shipments/:id` | Detail pengiriman |
+| `PATCH` | `/shipments/:id` | Ubah `courier`, `trackingNumber`, dan/atau `status` |
+| `PATCH` | `/shipments/:id/status` | Ubah `status` pengiriman (`pending`, `shipped`, `delivered`) |
+| `DELETE` | `/shipments/:id` | Hapus data pengiriman |
+
+**Body `POST /shipments`:**
+```json
+{
+  "orderId": "<ORDER_ID>",
+  "courier": "JNE",
+  "trackingNumber": "JNE123456789"
+}
+```
+
+**Body `PATCH /shipments/:id`:**
+```json
+{
+  "status": "shipped"
+}
+```
+
+---
+
+## 4. Skenario Khusus Test Transaksi (ACID)
+
+Fitur transaksi pada `OrdersService.create` dan `OrdersService.updateStatus` berjalan di dalam `this.dataSource.transaction(async (manager) => { ... })`. Lakukan 4 skenario test manual berikut untuk memastikannya berjalan dengan benar:
+
+### Test 1: Transaksi Berhasil (Commit)
+1. Cek stok awal buku via `GET /books/<BOOK_ID>` (misal `stock: 10`, `price: 100000`).
+2. Kirim `POST /orders`:
+   ```json
+   {
+     "customerId": "<CUSTOMER_ID>",
+     "items": [
+       { "bookId": "<BOOK_ID>", "quantity": 2 }
+     ]
+   }
+   ```
+3. **Hasil yang diharapkan:**
+   - Response `201 Created` dengan `status: "pending"` dan `totalAmount: 200000`.
+   - Cek `GET /orders/<ORDER_ID>`: data `items` tercatat `quantity: 2` dan `subtotal: 200000`.
+   - Cek `GET /books/<BOOK_ID>`: `stock` berkurang menjadi `8`.
+
+### Test 2: Transaksi Gagal karena Stok Kurang (Rollback)
+1. Gunakan 2 buku dalam 1 order: `<BOOK_1>` (stok cukup, misal `8`) dan `<BOOK_2>` (stok kurang, misal `1` tapi diminta `99`).
+2. Kirim `POST /orders`:
+   ```json
+   {
+     "customerId": "<CUSTOMER_ID>",
+     "items": [
+       { "bookId": "<BOOK_1>", "quantity": 2 },
+       { "bookId": "<BOOK_2>", "quantity": 99 }
+     ]
+   }
+   ```
+3. **Hasil yang diharapkan:**
+   - Response `400 Bad Request` (`Stok buku "..." tidak mencukupi`).
+   - Cek `GET /orders`: **tidak ada** order baru yang tersimpan.
+   - Cek `GET /order-items`: **tidak ada** item dari `<BOOK_1>` yang nyangkut.
+   - Cek `GET /books/<BOOK_1>`: `stock` tetap `8` (tidak terkurangi karena seluruh transaksi di-rollback).
+
+### Test 3: Transaksi Gagal karena Buku Tidak Ditemukan (Rollback)
+1. Kirim `POST /orders` dengan `<BOOK_1>` valid dan item kedua berisi UUID buku yang tidak ada (misal `00000000-0000-0000-0000-000000000000`).
+2. **Hasil yang diharapkan:**
+   - Response `404 Not Found` (`Buku tidak ditemukan`).
+   - Order, order item untuk `<BOOK_1>`, serta pengurangan stok `<BOOK_1>` semuanya di-rollback.
+
+### Test 4: Pembatalan Order Mengembalikan Stok (Atomic Cancel)
+1. Pastikan order masih berstatus `pending` / `paid` / `processing`.
+2. Kirim `PATCH /orders/<ORDER_ID>`:
+   ```json
+   {
+     "status": "cancelled"
+   }
+   ```
+3. **Hasil yang diharapkan:**
+   - Status order berubah menjadi `"cancelled"`.
+   - Cek `GET /books/<BOOK_ID>`: `stock` kembali bertambah sejumlah `quantity` yang dibatalkan.
+
+### Test 5: Alur Lengkap End-to-End (Order ➔ Payment ➔ Shipment ➔ Completed)
+1. `POST /orders` ➔ order terbuat (`status: "pending"`).
+2. `POST /payments` ➔ payment terbuat (`status: "pending"`).
+3. `PATCH /payments/<PAYMENT_ID>` dengan `{"status": "paid"}` ➔ payment menjadi `"paid"`, status order otomatis menjadi `"paid"`.
+4. `POST /shipments` (dengan `trackingNumber`) ➔ shipment terbuat (`status: "pending"`), status order menjadi `"processing"`.
+5. `PATCH /shipments/<SHIPMENT_ID>` dengan `{"status": "shipped"}` ➔ shipment `"shipped"`, order `"shipped"`.
+6. `PATCH /shipments/<SHIPMENT_ID>` dengan `{"status": "delivered"}` ➔ shipment `"delivered"`, order `"completed"`.
+
+---
+
+## 5. Verifikasi di Database (DBeaver / psql)
+
+Untuk mengecek langsung isi tabel di PostgreSQL setelah melakukan test manual:
+
+```bash
+docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, order_number, status, total_amount FROM orders;"
+docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, title, stock, is_available FROM books;"
+docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, quantity, price, subtotal FROM order_items;"
+```
