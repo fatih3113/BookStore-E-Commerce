@@ -32,29 +32,17 @@ RESTful API sistem toko buku online menggunakan **NestJS**, **TypeORM**, **Postg
 - **Docker Desktop**
 - **Postman** / Insomnia / Thunder Client
 
-### Konfigurasi `.env`
-Pastikan file `.env` di root proyek berisi konfigurasi berikut:
-```env
-PORT=3000
-NODE_ENV=development
-
-DB_HOST=localhost
-DB_PORT=5555
-DB_USERNAME=postgres
-DB_PASSWORD=fatih
-DB_DATABASE=bookstore
-```
-
 ### Menjalankan Database & Aplikasi
 1. **Install dependencies** (jika belum):
    ```bash
    npm install
    ```
-2. **Jalankan container PostgreSQL:**
+2. **Siapkan environment variable** sesuai konfigurasi database PostgreSQL lokal Anda.
+3. **Jalankan container PostgreSQL:**
    ```bash
    docker compose up -d
    ```
-3. **Jalankan server NestJS (mode development):**
+4. **Jalankan server NestJS (mode development):**
    ```bash
    npm run start:dev
    ```
