@@ -2,28 +2,6 @@
 
 RESTful API sistem toko buku online menggunakan **NestJS**, **TypeORM**, **PostgreSQL**, dan **Docker Compose**, lengkap dengan penerapan **Database Transaction (ACID)** pada alur transaksi pesanan (`orders`).
 
----
-
-## Daftar Isi
-- [1. Setup & Menjalankan Proyek](#1-setup--menjalankan-proyek)
-- [2. Alur Pengujian Manual Berurutan](#2-alur-pengujian-manual-berurutan)
-- [3. Panduan Test Manual Semua Endpoint](#3-panduan-test-manual-semua-endpoint)
-  - [A. Root / Health Check](#a-root--health-check)
-  - [B. Categories (`/categories`)](#b-categories-categories)
-  - [C. Authors (`/authors`)](#c-authors-authors)
-  - [D. Publishers (`/publishers`)](#d-publishers-publishers)
-  - [E. Books (`/books`)](#e-books-books)
-  - [F. Book Authors (`/book-authors`)](#f-book-authors-book-authors)
-  - [G. Customers (`/customers`)](#g-customers-customers)
-  - [H. Customer Addresses (`/customer-addresses`)](#h-customer-addresses-customer-addresses)
-  - [I. Orders & Test Transaksi ACID (`/orders`)](#i-orders--test-transaksi-acid-orders)
-  - [J. Order Items (`/order-items`)](#j-order-items-order-items)
-  - [K. Payments (`/payments`)](#k-payments-payments)
-  - [L. Shipments (`/shipments`)](#l-shipments-shipments)
-- [4. Skenario Khusus Test Transaksi (ACID)](#4-skenario-khusus-test-transaksi-acid)
-- [5. Verifikasi di Database (DBeaver / psql)](#5-verifikasi-di-database-dbeaver--psql)
-
----
 
 ## 1. Setup & Menjalankan Proyek
 
