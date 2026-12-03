@@ -416,4 +416,144 @@ Untuk mengecek langsung isi tabel di PostgreSQL setelah melakukan test manual:
 docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, order_number, status, total_amount FROM orders;"
 docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, title, stock, is_available FROM books;"
 docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, quantity, price, subtotal FROM order_items;"
+docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, nama, description FROM roles;"
+docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT id, nama, description FROM permissions;"
+docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT user_id, role_id FROM user_roles;"
+docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT role_id, permission_id FROM role_permissions;"
 ```
+
+---
+
+## 6. API Specification — RBAC (Roles, Permissions, Users, Assign Role & Permission)
+
+**Base URL:** `http://localhost:3000`  
+**Header wajib (`POST` / `PATCH`):** `Content-Type: application/json`
+
+> **Catatan:** Seluruh ID pada tabel `users`, `roles`, dan `permissions` bertipe **UUID**.
+
+### 6.1 Roles CRUD (`/roles`)
+
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `GET` | `/roles` | Ambil semua role |
+| `GET` | `/roles/:id` | Detail role by UUID |
+| `POST` | `/roles` | Tambah role baru |
+| `PATCH` | `/roles/:id` | Update role |
+| `DELETE` | `/roles/:id` | Soft delete role |
+
+**Request Body `POST /roles`:**
+```json
+{
+  "nama": "admin",
+  "description": "Administrator sistem"
+}
+```
+- `nama`: `string` (wajib, maks. 100 karakter, unik)
+- `description`: `string | null` (opsional, maks. 65 karakter)
+
+**Response `201 Created`:**
+```json
+{
+  "id": "<ROLE_UUID>",
+  "nama": "admin",
+  "description": "Administrator sistem",
+  "createdAt": "2026-12-03T11:00:00.000Z",
+  "updatedAt": "2026-12-03T11:00:00.000Z",
+  "deletedAt": null
+}
+```
+
+### 6.2 Permissions CRUD (`/permissions`)
+
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `GET` | `/permissions` | Ambil semua permission |
+| `GET` | `/permissions/:id` | Detail permission by UUID |
+| `POST` | `/permissions` | Tambah permission baru |
+| `PATCH` | `/permissions/:id` | Update permission |
+| `DELETE` | `/permissions/:id` | Soft delete permission |
+
+**Request Body `POST /permissions`:**
+```json
+{
+  "nama": "create_book",
+  "description": "Izin membuat data buku"
+}
+```
+- `nama`: `string` (wajib, maks. 100 karakter, unik)
+- `description`: `string | null` (opsional, maks. 65 karakter)
+
+### 6.3 Users CRUD (`/users`)
+
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `GET` | `/users` | Ambil semua user (tanpa `password`) |
+| `GET` | `/users/:id` | Detail user by UUID (tanpa `password`) |
+| `POST` | `/users` | Tambah user baru |
+| `PATCH` | `/users/:id` | Update data user |
+| `DELETE` | `/users/:id` | Soft delete user |
+
+**Request Body `POST /users`:**
+```json
+{
+  "nama": "Fatih",
+  "email": "fatih@example.com",
+  "phone": "081234567890",
+  "password": "password123",
+  "alamat": "Jakarta"
+}
+```
+
+### 6.4 Assign Permission ke Role
+
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/role/:id/assign-permission` *(atau `/roles/:id/assign-permission`)* | Menetapkan permission ke role |
+| `GET` | `/role/:id/permissions` *(atau `/roles/:id/permissions`)* | Melihat daftar permission milik role |
+| `DELETE` | `/role/:id/permissions/:permissionId` | Mencabut permission dari role |
+
+**Request Body `POST /role/:id/assign-permission`:**
+```json
+{
+  "permission": "<PERMISSION_UUID>"
+}
+```
+
+**Response `201 Created`:**
+```json
+{
+  "message": "Permission \"create_book\" berhasil ditetapkan ke role \"admin\"",
+  "roleId": "<ROLE_UUID>",
+  "permissionId": "<PERMISSION_UUID>"
+}
+```
+- `400 Bad Request`: `id` atau `permission` bukan UUID valid
+- `404 Not Found`: Role atau Permission tidak ditemukan
+- `409 Conflict`: Permission sudah ditetapkan pada role ini
+
+### 6.5 Assign Role ke User
+
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/user/:id/assign-role` *(atau `/users/:id/assign-role`)* | Menetapkan role ke user |
+| `GET` | `/user/:id/roles` *(atau `/users/:id/roles`)* | Melihat daftar role milik user |
+| `DELETE` | `/user/:id/roles/:roleId` | Mencabut role dari user |
+
+**Request Body `POST /user/:id/assign-role`:**
+```json
+{
+  "role": "<ROLE_UUID>"
+}
+```
+
+**Response `201 Created`:**
+```json
+{
+  "message": "Role \"admin\" berhasil ditetapkan ke user \"Fatih\"",
+  "userId": "<USER_UUID>",
+  "roleId": "<ROLE_UUID>"
+}
+```
+- `400 Bad Request`: `id` atau `role` bukan UUID valid
+- `404 Not Found`: User atau Role tidak ditemukan
+- `409 Conflict`: Role sudah ditetapkan pada user ini
