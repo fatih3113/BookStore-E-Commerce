@@ -19,7 +19,11 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "migration:generate": "npm run build && typeorm -d ./dist/config/data-source.js migration:generate",
+    "migration:run": "npm run build && typeorm -d ./dist/config/data-source.js migration:run",
+    "migration:revert": "npm run build && typeorm -d ./dist/config/data-source.js migration:revert",
+    "migration:show": "npm run build && typeorm -d ./dist/config/data-source.js migration:show"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -43,6 +47,8 @@
     "@nestjs/testing": "^12.0.1",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
+    "@types/passport-jwt": "^4.0.2",
+    "@types/passport-local": "^1.0.38",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
     "oxlint": "^1.58.0",
