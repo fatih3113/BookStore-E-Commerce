@@ -15,6 +15,12 @@ import { OrdersModule } from './orders/orders.module.js';
 import { OrderItemsModule } from './order_items/order_items.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { ShipmentsModule } from './shipments/shipments.module.js';
+import { UsersModule } from './users/users.module.js';
+import { RolesModule } from './roles/roles.module.js';
+import { PermissionsModule } from './permissions/permissions.module.js';
+import { UserRolesModule } from './user_roles/user_roles.module.js';
+import { RolePermissionsModule } from './role_permissions/role_permissions.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 // FATIH
 
@@ -45,7 +51,7 @@ import { ShipmentsModule } from './shipments/shipments.module.js';
         password: configService.getOrThrow<string>('DB_PASSWORD'),
         database: configService.getOrThrow<string>('DB_DATABASE'),
         autoLoadEntities: true,
-        synchronize: configService.get<string>('NODE_ENV') === 'development',
+        synchronize: false,
       }),
     }),
 
@@ -60,6 +66,12 @@ import { ShipmentsModule } from './shipments/shipments.module.js';
     OrderItemsModule,
     PaymentsModule,
     ShipmentsModule,
+    UsersModule,
+    RolesModule,
+    PermissionsModule,
+    UserRolesModule,
+    RolePermissionsModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
