@@ -12,7 +12,9 @@ import {
 } from '@nestjs/common';
 import { UsersService } from './users.service.js';
 import { UserRolesService } from '../user_roles/user_roles.service.js';
-import { AssignRoleDto, CreateUserDto, UpdateUserDto } from './dto/users.dto.js';
+import { CreateUserDto } from './dto/create-user.dto.js';
+import { UpdateUserDto } from './dto/update-user.dto.js';
+import { AssignRoleDto } from './dto/assign-role.dto.js';
 
 @Controller(['users', 'user'])
 @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))

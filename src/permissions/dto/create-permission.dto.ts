@@ -1,4 +1,3 @@
-import { PartialType } from '@nestjs/mapped-types';
 import {
   IsNotEmpty,
   IsOptional,
@@ -17,5 +16,3 @@ export class CreatePermissionDto {
   @MaxLength(65)
   description?: string | null;
 }
-
-export class UpdatePermissionDto extends PartialType(CreatePermissionDto) {}

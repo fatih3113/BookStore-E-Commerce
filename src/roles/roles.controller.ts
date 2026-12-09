@@ -12,11 +12,9 @@ import {
 } from '@nestjs/common';
 import { RolesService } from './roles.service.js';
 import { RolePermissionsService } from '../role_permissions/role_permissions.service.js';
-import {
-  AssignPermissionDto,
-  CreateRoleDto,
-  UpdateRoleDto,
-} from './dto/roles.dto.js';
+import { CreateRoleDto } from './dto/create-role.dto.js';
+import { UpdateRoleDto } from './dto/update-role.dto.js';
+import { AssignPermissionDto } from './dto/assign-permission.dto.js';
 
 @Controller(['roles', 'role'])
 @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))

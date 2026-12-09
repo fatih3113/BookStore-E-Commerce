@@ -1,9 +1,7 @@
-import { PartialType } from '@nestjs/mapped-types';
 import {
   IsEmail,
   IsNotEmpty,
   IsString,
-  IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -33,12 +31,4 @@ export class CreateUserDto {
   @IsNotEmpty({ message: 'Alamat tidak boleh kosong' })
   @MaxLength(100)
   alamat: string;
-}
-
-export class UpdateUserDto extends PartialType(CreateUserDto) {}
-
-export class AssignRoleDto {
-  @IsUUID('all', { message: 'role harus berupa UUID yang valid' })
-  @IsNotEmpty({ message: 'role tidak boleh kosong' })
-  role: string;
 }

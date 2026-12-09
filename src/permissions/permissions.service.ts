@@ -6,10 +6,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Permission } from './entities/permission.entity.js';
-import {
-  CreatePermissionDto,
-  UpdatePermissionDto,
-} from './dto/permissions.dto.js';
+import { CreatePermissionDto } from './dto/create-permission.dto.js';
+import { UpdatePermissionDto } from './dto/update-permission.dto.js';
 
 @Injectable()
 export class PermissionsService {

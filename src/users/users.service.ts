@@ -7,7 +7,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity.js';
-import { CreateUserDto, UpdateUserDto } from './dto/users.dto.js';
+import { CreateUserDto } from './dto/create-user.dto.js';
+import { UpdateUserDto } from './dto/update-user.dto.js';
 
 type SafeUser = Omit<User, 'password'>;
 

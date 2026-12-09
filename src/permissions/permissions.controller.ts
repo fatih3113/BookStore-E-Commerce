@@ -11,10 +11,8 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { PermissionsService } from './permissions.service.js';
-import {
-  CreatePermissionDto,
-  UpdatePermissionDto,
-} from './dto/permissions.dto.js';
+import { CreatePermissionDto } from './dto/create-permission.dto.js';
+import { UpdatePermissionDto } from './dto/update-permission.dto.js';
 
 @Controller(['permissions', 'permission'])
 @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
