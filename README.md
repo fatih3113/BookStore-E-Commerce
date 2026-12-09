@@ -476,12 +476,14 @@ docker exec bookstore-db psql -U postgres -d bookstore -c "SELECT role_id, permi
 **Request Body `POST /permissions`:**
 ```json
 {
-  "nama": "create_book",
-  "description": "Izin membuat data buku"
+  "name": "create_book",
+  "description": "Izin membuat data buku",
+  "isActive": true
 }
 ```
-- `nama`: `string` (wajib, maks. 100 karakter, unik)
-- `description`: `string | null` (opsional, maks. 65 karakter)
+- `name`: `string` (wajib, maks. 100 karakter, unik)
+- `description`: `string | null` (opsional, maks. 255 karakter di DTO / maks. 65 karakter di kolom DB saat ini)
+- `isActive`: `boolean` (opsional)
 
 ### 6.3 Users CRUD (`/users`)
 
