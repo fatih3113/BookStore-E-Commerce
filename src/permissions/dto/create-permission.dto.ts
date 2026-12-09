@@ -1,18 +1,24 @@
 import {
+  IsBoolean,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreatePermissionDto {
   @IsString()
-  @IsNotEmpty({ message: 'Nama permission tidak boleh kosong' })
+  @IsNotEmpty()
   @MaxLength(100)
-  nama: string;
+  readonly name: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(65)
-  description?: string | null;
+  @MaxLength(255)
+  readonly description?: string | null;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean()
+  readonly isActive?: boolean;
 }

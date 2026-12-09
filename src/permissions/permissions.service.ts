@@ -33,20 +33,27 @@ export class PermissionsService {
   }
 
   async create(dto: CreatePermissionDto): Promise<Permission> {
-    await this.assertNameAvailable(dto.nama);
+    await this.assertNameAvailable(dto.name);
 
-    const permission = this.permissionRepository.create(dto);
+    const permission = this.permissionRepository.create({
+      nama: dto.name,
+      description: dto.description ?? null,
+    });
     return this.permissionRepository.save(permission);
   }
 
   async update(id: string, dto: UpdatePermissionDto): Promise<Permission> {
     const permission = await this.findOne(id);
 
-    if (dto.nama && dto.nama !== permission.nama) {
-      await this.assertNameAvailable(dto.nama);
+    if (dto.name && dto.name !== permission.nama) {
+      await this.assertNameAvailable(dto.name);
+      permission.nama = dto.name;
     }
 
-    Object.assign(permission, dto);
+    if (dto.description !== undefined) {
+      permission.description = dto.description;
+    }
+
     return this.permissionRepository.save(permission);
   }
 
