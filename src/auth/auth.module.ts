@@ -28,7 +28,7 @@ import { JwtStrategy } from './jwt.strategy.js';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         // getOrThrow memastikan aplikasi gagal start jika JWT_SECRET belum diset di .env
-        secret: config.getOrThrow<string>('JWT_SECRET'),
+        secret: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
         signOptions: {
           // Durasi access token sebaiknya pendek (default 15 menit)
           expiresIn: (config.get<string>('JWT_EXPIRES_IN') ??
