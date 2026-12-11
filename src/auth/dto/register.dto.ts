@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MaxLength,
   MinLength,
@@ -31,4 +32,9 @@ export class RegisterDto {
   @IsNotEmpty({ message: 'Alamat tidak boleh kosong' })
   @MaxLength(100)
   alamat: string;
+
+  // BARU
+  @IsOptional()
+  @IsString()
+  foto?: string;
 }

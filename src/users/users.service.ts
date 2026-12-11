@@ -29,11 +29,48 @@ export class UsersService {
     return this.sanitize(user);
   }
 
+  /**
+   * BARU - dipakai AuthService.login().
+   * Mengembalikan entity LENGKAP (termasuk hash password) atau null jika tidak ada.
+   */
+  async findByEmail(email: string): Promise<User | null> {
+    return this.userRepository.findOne({ where: { email } });
+  }
+
+  /**
+   * BARU - dipakai AuthService.refresh() dan JwtStrategy.validate().
+   * Mengembalikan null jika user tidak ditemukan / sudah di-soft-delete.
+   * Pemanggil WAJIB mengecek null (inilah sumber error TS18047 sebelumnya).
+   */
+  async findById(id: string): Promise<User | null> {
+    return this.userRepository.findOne({ where: { id } });
+  }
+
+  /**
+   * BARU - dipakai PermissionsGuard & CaslAbilityFactory.
+   * Memuat user beserta role -> role_permissions -> permission.
+   */
+  async findUserPermissions(id: string): Promise<User | null> {
+    return this.userRepository.findOne({
+      where: { id },
+      relations: {
+        roles: {
+          role: {
+            permissions: {
+              permission: true,
+            },
+          },
+        },
+      },
+    });
+  }
+
   async create(dto: CreateUserDto): Promise<SafeUser> {
     await this.assertEmailAvailable(dto.email);
 
     const user = this.userRepository.create({
       ...dto,
+      foto: dto.foto ?? null,
       password: this.hashPassword(dto.password),
     });
     const saved = await this.userRepository.save(user);

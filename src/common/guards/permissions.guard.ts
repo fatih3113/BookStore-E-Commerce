@@ -96,7 +96,7 @@ export class PermissionsGuard implements CanActivate {
 
     // Ubah setiap permission.name (misal 'book.view', 'book.edit.own') menjadi { subject, action, scope }
     const grantedPermissions = permissions
-      .map((p) => parsePermissionName(p.name))
+      .map((p) => parsePermissionName(p.nama))
       .filter((parsed): parsed is NonNullable<typeof parsed> => parsed !== null);
 
     // 4. Periksa apakah semua permission yang dibutuhkan endpoint dimiliki oleh user

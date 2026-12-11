@@ -44,7 +44,7 @@ export class CaslAbilityFactory {
 
     // Daftarkan setiap permission ke builder CASL
     for (const permission of permissions) {
-      const parsed = parsePermissionName(permission.name);
+      const parsed = parsePermissionName(permission.nama);
       if (!parsed) {
         continue;
       }
